@@ -1,0 +1,62 @@
+{
+  "expo": {
+    "name": "Reflective Journal",
+    "slug": "reflective-journal",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#FFFEF5"
+    },
+    "assetBundlePatterns": ["**/*"],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.reflective.journal",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Allow Reflective Journal to access your camera for photo and video journals",
+        "NSMicrophoneUsageDescription": "Allow Reflective Journal to access your microphone for audio and video recordings",
+        "NSPhotoLibraryUsageDescription": "Allow Reflective Journal to access your photos for journal entries"
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#FFFEF5"
+      },
+      "package": "com.reflective.journal",
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow Reflective Journal to access your camera"
+        }
+      ],
+      [
+        "expo-av",
+        {
+          "microphonePermission": "Allow Reflective Journal to access your microphone"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow Reflective Journal to access your photos"
+        }
+      ]
+    ],
+    "scheme": "reflective-journal"
+  }
+}

@@ -1,0 +1,20 @@
+{
+    "name": "@reflective/core",
+    "version": "1.0.0",
+    "main": "./src/index.ts",
+    "types": "./src/index.ts",
+    "scripts": {
+        "build": "tsc",
+        "lint": "eslint src/",
+        "test": "vitest"
+    },
+    "dependencies": {
+        "date-fns": "^3.0.0",
+        "uuid": "^9.0.0",
+        "zustand": "^4.4.0"
+    },
+    "devDependencies": {
+        "@types/uuid": "^9.0.0",
+        "typescript": "^5.3.0"
+    }
+}
