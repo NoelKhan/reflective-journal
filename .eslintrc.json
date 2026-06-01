@@ -1,11 +1,36 @@
 {
-  "extends": ["eslint:recommended", "next"],
+  "root": true,
+  "extends": [
+    "eslint:recommended",
+    "next"
+  ],
   "parser": "@typescript-eslint/parser",
-  "plugins": ["@typescript-eslint", "security", "import"],
+  "plugins": [
+    "@typescript-eslint",
+    "security",
+    "import"
+  ],
   "rules": {
     "no-implicit-any": "error",
-    "no-console": ["warn", { "allow": ["warn", "error"] }],
-    "import/order": ["warn", { "groups": ["builtin", "external", "internal"] }],
+    "no-console": [
+      "warn",
+      {
+        "allow": [
+          "warn",
+          "error"
+        ]
+      }
+    ],
+    "import/order": [
+      "warn",
+      {
+        "groups": [
+          "builtin",
+          "external",
+          "internal"
+        ]
+      }
+    ],
     "security/detect-object-injection": "warn"
   }
 }

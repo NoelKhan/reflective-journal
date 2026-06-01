@@ -1,4 +1,5 @@
 #!/bin/sh
+set -euo pipefail
 # Deploy Expo mobile app (build and publish)
 
 if ! command -v expo >/dev/null 2>&1; then

@@ -1,4 +1,5 @@
 #!/bin/sh
+set -euo pipefail
 # Deploy Next.js web app to Vercel (or similar)
 
 if ! command -v vercel >/dev/null 2>&1; then
