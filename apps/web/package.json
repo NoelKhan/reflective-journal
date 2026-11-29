@@ -18,7 +18,7 @@
     "react-dom": "18.2.0",
     "date-fns": "^3.0.0",
     "zustand": "^4.4.0",
-    "lucide-react": "^0.294.0"
+    "lucide-react": "^0.577.0"
   },
   "devDependencies": {
     "@types/node": "^20.10.0",
