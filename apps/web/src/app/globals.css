@@ -1,19 +1,19 @@
+@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600;700&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600;700&display=swap');
-
 @layer base {
   :root {
-    --paper-light: #FFFEF5;
+    --paper-light: #fffef5;
     --paper-dark: #1a1a1f;
-    --line-light: #E0D4C8;
+    --line-light: #e0d4c8;
     --line-dark: #3a3a40;
-    --margin-light: #F0C8C0;
-    --margin-dark: #8B5A5A;
-    --ink-light: #2C3E50;
-    --ink-dark: #E8E4DF;
+    --margin-light: #f0c8c0;
+    --margin-dark: #8b5a5a;
+    --ink-light: #2c3e50;
+    --ink-dark: #e8e4df;
   }
 
   html {
@@ -126,7 +126,7 @@
   }
 
   .scrollbar-journal::-webkit-scrollbar-thumb {
-    background-color: #E0D4C8;
+    background-color: #e0d4c8;
     border-radius: 4px;
   }
 

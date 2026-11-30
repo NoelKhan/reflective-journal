@@ -17,7 +17,7 @@ A modern journaling application for web and mobile with support for text, photos
 | Component | Technology                     |
 | --------- | ------------------------------ |
 | Monorepo  | TurboRepo                      |
-| Web       | Next.js 14 (App Router)        |
+| Web       | Next.js 16 (App Router)        |
 | Mobile    | Expo (React Native)            |
 | Styling   | Tailwind CSS + NativeWind      |
 | State     | Zustand                        |
