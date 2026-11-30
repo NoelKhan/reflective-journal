@@ -1,3 +1,5 @@
+// Tailwind loads this file as CommonJS, so it can't use import statements.
+/* eslint-disable @typescript-eslint/no-var-requires */
 /** @type {import('tailwindcss').Config} */
 module.exports = {
   content: ['./app/**/*.{js,jsx,ts,tsx}', './components/**/*.{js,jsx,ts,tsx}'],
@@ -5,6 +7,8 @@ module.exports = {
   theme: {
     extend: {
       colors: {
+        // Same accent as the web app (Tailwind indigo); white text on primary-600 meets WCAG AA contrast.
+        primary: require('tailwindcss/colors').indigo,
         paper: {
           light: '#FFFEF5',
           dark: '#1a1a1f',
