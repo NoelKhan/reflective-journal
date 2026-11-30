@@ -35,7 +35,7 @@
         }
       ],
       [
-        "expo-av",
+        "expo-audio",
         {
           "microphonePermission": "Allow Reflective Journal to access your microphone"
         }
@@ -45,7 +45,10 @@
         {
           "photosPermission": "Allow Reflective Journal to access your photos"
         }
-      ]
+      ],
+      "expo-router",
+      "expo-asset",
+      "expo-font"
     ],
     "scheme": "reflective-journal"
   }

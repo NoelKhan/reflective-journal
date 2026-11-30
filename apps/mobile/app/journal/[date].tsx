@@ -1,5 +1,12 @@
 import { View, Text, ScrollView, TextInput, TouchableOpacity, Image, useColorScheme, Alert } from 'react-native';
-import { Audio } from 'expo-av';
+import {
+  createAudioPlayer,
+  requestRecordingPermissionsAsync,
+  setAudioModeAsync,
+  useAudioRecorder,
+  RecordingPresets,
+  type AudioRecorder,
+} from 'expo-audio';
 import * as VideoPicker from 'expo-image-picker';
 import * as ImagePicker from 'expo-image-picker';
 import { uploadMedia } from '@reflective/api';
@@ -33,6 +40,8 @@ export default function JournalDate() {
   // No fetch can fail yet: entries come from the local store.
   const [error] = useState<string | null>(null);
   const [showMoodPicker, setShowMoodPicker] = useState(false);
+  // One native recorder for the page, shared by every line.
+  const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
 
   // Simulate loading (replace with real fetch if needed)
   useEffect(() => {
@@ -149,6 +158,7 @@ export default function JournalDate() {
                   entry={entry}
                   isHourStart={isHourStart}
                   isDark={isDark}
+                  recorder={recorder}
                 />
               );
             })}
@@ -195,6 +205,7 @@ function JournalLine({
   entry,
   isHourStart,
   isDark,
+  recorder,
 }: {
   date: string;
   hour: number;
@@ -202,11 +213,11 @@ function JournalLine({
   entry?: JournalEntry;
   isHourStart: boolean;
   isDark: boolean;
+  recorder: AudioRecorder;
 }) {
   const [content, setContent] = useState(entry?.content || '');
   const [photoUri, setPhotoUri] = useState(entry?.media?.find((m: MediaAttachment) => m.type === 'photo')?.url || null);
   const [audioUri, setAudioUri] = useState(entry?.media?.find((m: MediaAttachment) => m.type === 'audio')?.url || null);
-  const [recording, setRecording] = useState<Audio.Recording | null>(null);
   const [isRecording, setIsRecording] = useState(false);
   const [videoUri, setVideoUri] = useState(entry?.media?.find((m: MediaAttachment) => m.type === 'video')?.url || null);
 
@@ -237,7 +248,7 @@ function JournalLine({
   // Pick or take photo
   const handlePickPhoto = async () => {
     const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      mediaTypes: ['images'],
       allowsEditing: true,
       quality: 0.8,
     });
@@ -256,7 +267,7 @@ function JournalLine({
   // Record or pick video
   const handleVideo = async () => {
     const result = await VideoPicker.launchCameraAsync({
-      mediaTypes: VideoPicker.MediaTypeOptions.Videos,
+      mediaTypes: ['videos'],
       videoMaxDuration: 180,
       quality: 0.7,
     });
@@ -274,32 +285,27 @@ function JournalLine({
     if (isRecording) {
       // Stop recording
       setIsRecording(false);
-      if (recording) {
-        await recording.stopAndUnloadAsync();
-        const uri = recording.getURI();
-        setRecording(null);
-        if (uri) {
-          setAudioUri(uri);
-          try {
-            await attachMedia('audio', uri, 'audio.m4a');
-          } catch {
-            Alert.alert('Audio upload failed');
-          }
+      await recorder.stop();
+      const uri = recorder.uri;
+      if (uri) {
+        setAudioUri(uri);
+        try {
+          await attachMedia('audio', uri, 'audio.m4a');
+        } catch {
+          Alert.alert('Audio upload failed');
         }
       }
     } else {
       // Start recording
       try {
-        const { granted } = await Audio.requestPermissionsAsync();
+        const { granted } = await requestRecordingPermissionsAsync();
         if (!granted) {
           Alert.alert('Permission to record audio is required!');
           return;
         }
-        await Audio.setAudioModeAsync({ allowsRecordingIOS: true, playsInSilentModeIOS: true });
-        const rec = new Audio.Recording();
-        await rec.prepareToRecordAsync(Audio.RecordingOptionsPresets.HIGH_QUALITY);
-        await rec.startAsync();
-        setRecording(rec);
+        await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
+        await recorder.prepareToRecordAsync();
+        recorder.record();
         setIsRecording(true);
       } catch {
         Alert.alert('Could not start recording');
@@ -349,9 +355,16 @@ function JournalLine({
       {/* Audio preview */}
       {audioUri && (
         <TouchableOpacity
-          onPress={async () => {
-            const { sound } = await Audio.Sound.createAsync({ uri: audioUri });
-            await sound.playAsync();
+          onPress={() => {
+            // A one-off player, released once the clip has played.
+            const player = createAudioPlayer({ uri: audioUri });
+            const sub = player.addListener('playbackStatusUpdate', (status) => {
+              if (status.didJustFinish) {
+                sub.remove();
+                player.remove();
+              }
+            });
+            player.play();
           }}
           style={{ marginLeft: 4 }}
         >
