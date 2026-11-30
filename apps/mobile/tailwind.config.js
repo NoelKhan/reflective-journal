@@ -1,30 +1,28 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
-  content: [
-    './app/**/*.{js,jsx,ts,tsx}',
-    './components/**/*.{js,jsx,ts,tsx}'
-  ],
+  content: ['./app/**/*.{js,jsx,ts,tsx}', './components/**/*.{js,jsx,ts,tsx}'],
+  presets: [require('nativewind/preset')],
   theme: {
     extend: {
       colors: {
         paper: {
           light: '#FFFEF5',
-          dark: '#1a1a1f'
+          dark: '#1a1a1f',
         },
         'journal-line': {
           light: '#E0D4C8',
-          dark: '#3a3a40'
+          dark: '#3a3a40',
         },
         margin: {
           light: '#F0C8C0',
-          dark: '#8B5A5A'
+          dark: '#8B5A5A',
         },
         ink: {
           light: '#2C3E50',
-          dark: '#E8E4DF'
-        }
-      }
-    }
+          dark: '#E8E4DF',
+        },
+      },
+    },
   },
-  plugins: []
+  plugins: [],
 };

@@ -1,3 +1,4 @@
+import '../global.css';
 import { Stack, useRouter, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useColorScheme, TouchableOpacity, Text } from 'react-native';
