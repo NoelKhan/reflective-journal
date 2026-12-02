@@ -1,7 +1,16 @@
 'use client';
 
-import { ChevronLeft, ChevronRight, Sun, Moon, Image, Menu, X } from 'lucide-react';
-import { useJournalStore, formatJournalDate, getAdjacentDate, isDateToday, MOOD_EMOJIS, WEATHER_EMOJIS, type Mood, type Weather } from '@reflective/core';
+import { ChevronLeft, ChevronRight, Sun, Moon, Image as ImageIcon, Menu, X } from 'lucide-react';
+import {
+  useJournalStore,
+  formatJournalDate,
+  getAdjacentDate,
+  isDateToday,
+  MOOD_EMOJIS,
+  WEATHER_EMOJIS,
+  type Mood,
+  type Weather,
+} from '@reflective/core';
 import { useState } from 'react';
 
 interface JournalHeaderProps {
@@ -13,34 +22,34 @@ export function JournalHeader({ onMediaPanelToggle, isMediaPanelOpen }: JournalH
   const { currentDate, setCurrentDate, dailyMoods, dailyWeather, setDailyMood, setDailyWeather } = useJournalStore();
   const [showMoodPicker, setShowMoodPicker] = useState(false);
   const [showWeatherPicker, setShowWeatherPicker] = useState(false);
-  
+
   const currentMood = dailyMoods[currentDate];
   const currentWeather = dailyWeather[currentDate];
-  
+
   const goToPrevDay = () => setCurrentDate(getAdjacentDate(currentDate, 'prev'));
   const goToNextDay = () => setCurrentDate(getAdjacentDate(currentDate, 'next'));
   const goToToday = () => setCurrentDate(new Date().toISOString().split('T')[0]);
-  
+
   return (
     <header className="sticky top-0 z-50 bg-paper-light/95 dark:bg-paper-dark/95 backdrop-blur-sm border-b border-journal-line-light dark:border-journal-line-dark">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16 sm:h-20">
           {/* Date Navigation */}
           <div className="flex items-center gap-2 sm:gap-4">
-            <button 
+            <button
               onClick={goToPrevDay}
               className="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
               aria-label="Previous day"
             >
               <ChevronLeft className="w-5 h-5 sm:w-6 sm:h-6" />
             </button>
-            
+
             <div className="text-center">
               <h1 className="text-lg sm:text-xl md:text-2xl font-semibold text-ink-light dark:text-ink-dark">
                 {formatJournalDate(currentDate)}
               </h1>
               {!isDateToday(currentDate) && (
-                <button 
+                <button
                   onClick={goToToday}
                   className="text-xs sm:text-sm text-primary-600 hover:text-primary-700 dark:text-primary-400"
                 >
@@ -48,8 +57,8 @@ export function JournalHeader({ onMediaPanelToggle, isMediaPanelOpen }: JournalH
                 </button>
               )}
             </div>
-            
-            <button 
+
+            <button
               onClick={goToNextDay}
               className="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
               aria-label="Next day"
@@ -57,7 +66,7 @@ export function JournalHeader({ onMediaPanelToggle, isMediaPanelOpen }: JournalH
               <ChevronRight className="w-5 h-5 sm:w-6 sm:h-6" />
             </button>
           </div>
-          
+
           {/* Mood & Weather + Actions */}
           <div className="flex items-center gap-2 sm:gap-4">
             {/* Mood Picker */}
@@ -69,7 +78,7 @@ export function JournalHeader({ onMediaPanelToggle, isMediaPanelOpen }: JournalH
               >
                 {currentMood ? MOOD_EMOJIS[currentMood] : '😊'}
               </button>
-              
+
               {showMoodPicker && (
                 <MoodPicker
                   selected={currentMood}
@@ -81,7 +90,7 @@ export function JournalHeader({ onMediaPanelToggle, isMediaPanelOpen }: JournalH
                 />
               )}
             </div>
-            
+
             {/* Weather Picker */}
             <div className="relative hidden sm:block">
               <button
@@ -91,7 +100,7 @@ export function JournalHeader({ onMediaPanelToggle, isMediaPanelOpen }: JournalH
               >
                 {currentWeather ? WEATHER_EMOJIS[currentWeather] : '☀️'}
               </button>
-              
+
               {showWeatherPicker && (
                 <WeatherPicker
                   selected={currentWeather}
@@ -103,7 +112,7 @@ export function JournalHeader({ onMediaPanelToggle, isMediaPanelOpen }: JournalH
                 />
               )}
             </div>
-            
+
             {/* Media Panel Toggle */}
             <button
               onClick={onMediaPanelToggle}
@@ -113,7 +122,7 @@ export function JournalHeader({ onMediaPanelToggle, isMediaPanelOpen }: JournalH
               {isMediaPanelOpen ? (
                 <X className="w-5 h-5 sm:w-6 sm:h-6" />
               ) : (
-                <Image className="w-5 h-5 sm:w-6 sm:h-6" />
+                <ImageIcon className="w-5 h-5 sm:w-6 sm:h-6" />
               )}
             </button>
           </div>
@@ -123,17 +132,17 @@ export function JournalHeader({ onMediaPanelToggle, isMediaPanelOpen }: JournalH
   );
 }
 
-function MoodPicker({ 
-  selected, 
-  onSelect, 
-  onClose 
-}: { 
-  selected?: Mood; 
+function MoodPicker({
+  selected,
+  onSelect,
+  onClose,
+}: {
+  selected?: Mood;
   onSelect: (mood: Mood) => void;
   onClose: () => void;
 }) {
   const moods = Object.entries(MOOD_EMOJIS) as [Mood, string][];
-  
+
   return (
     <>
       <div className="fixed inset-0" onClick={onClose} />
@@ -144,7 +153,9 @@ function MoodPicker({
               key={mood}
               onClick={() => onSelect(mood)}
               className={`p-2 rounded-lg text-2xl transition-all hover:scale-110 ${
-                selected === mood ? 'bg-primary-100 dark:bg-primary-900/30 ring-2 ring-primary-500' : 'hover:bg-gray-100 dark:hover:bg-gray-700'
+                selected === mood
+                  ? 'bg-primary-100 dark:bg-primary-900/30 ring-2 ring-primary-500'
+                  : 'hover:bg-gray-100 dark:hover:bg-gray-700'
               }`}
               title={mood}
             >
@@ -157,17 +168,17 @@ function MoodPicker({
   );
 }
 
-function WeatherPicker({ 
-  selected, 
+function WeatherPicker({
+  selected,
   onSelect,
-  onClose 
-}: { 
-  selected?: Weather; 
+  onClose,
+}: {
+  selected?: Weather;
   onSelect: (weather: Weather) => void;
   onClose: () => void;
 }) {
   const weathers = Object.entries(WEATHER_EMOJIS) as [Weather, string][];
-  
+
   return (
     <>
       <div className="fixed inset-0" onClick={onClose} />
@@ -178,7 +189,9 @@ function WeatherPicker({
               key={weather}
               onClick={() => onSelect(weather)}
               className={`p-2 rounded-lg text-2xl transition-all hover:scale-110 ${
-                selected === weather ? 'bg-primary-100 dark:bg-primary-900/30 ring-2 ring-primary-500' : 'hover:bg-gray-100 dark:hover:bg-gray-700'
+                selected === weather
+                  ? 'bg-primary-100 dark:bg-primary-900/30 ring-2 ring-primary-500'
+                  : 'hover:bg-gray-100 dark:hover:bg-gray-700'
               }`}
               title={weather}
             >

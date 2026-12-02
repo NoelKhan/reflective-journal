@@ -12,48 +12,20 @@ interface MediaPanelProps {
 
 export function MediaPanel({ isOpen, onClose }: MediaPanelProps) {
   const [activeTab, setActiveTab] = useState<'photos' | 'audio' | 'video'>('photos');
-  const [isRecording, setIsRecording] = useState<boolean>(false);
   const [photoPreviews, setPhotoPreviews] = useState<string[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const { currentDate, addEntry, selectedTimeSlot, entries } = useJournalStore();
 
   if (!isOpen) return null;
 
   // Handle photo upload
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file && selectedTimeSlot) {
-      // Preview
-      const url = URL.createObjectURL(file);
-      setPhotoPreviews((prev: string[]) => [url, ...prev]);
-      // Upload to backend
-      try {
-        // Replace 'user-1' with actual userId from auth
-        const result = await uploadMedia('user-1', file, 'photo', file.name);
-        // Attach to entry
-        const key = `${selectedTimeSlot.hour}-${selectedTimeSlot.line}`;
-        let entry = (entries[currentDate] || []).find((e: any) => `${e.timeSlot.hour}-${e.timeSlot.line}` === key);
-        if (!entry) {
-          // Create new entry if not exists
-          entry = {
-            id: Math.random().toString(),
-            userId: 'user-1',
-            date: currentDate,
-            timeSlot: selectedTimeSlot,
-            content: '',
-            media: [],
-            tags: [],
-            isPublished: false,
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString(),
-          };
-          addEntry(entry);
-        }
-        const media = createMediaAttachment('photo', result.url, { caption: file.name });
-        addEntry({ ...entry, media: [...entry.media, media], updatedAt: new Date().toISOString() });
-      } catch (err) {
-        alert('Photo upload failed');
-      }
+    if (!file || !useJournalStore.getState().selectedTimeSlot) return;
+    setPhotoPreviews((prev: string[]) => [URL.createObjectURL(file), ...prev]);
+    try {
+      await attachToSelectedEntry(file, 'photo');
+    } catch {
+      alert('Photo upload failed');
     }
   };
 
@@ -97,8 +69,8 @@ export function MediaPanel({ isOpen, onClose }: MediaPanelProps) {
       {/* Content */}
       <div className="flex-1 overflow-auto p-4">
         {activeTab === 'photos' && <PhotoPanel fileInputRef={fileInputRef} photoPreviews={photoPreviews} />}
-        {activeTab === 'audio' && <AudioPanel isRecording={isRecording} setIsRecording={setIsRecording} />}
-        {activeTab === 'video' && <VideoPanel isRecording={isRecording} setIsRecording={setIsRecording} />}
+        {activeTab === 'audio' && <AudioPanel />}
+        {activeTab === 'video' && <VideoPanel />}
       </div>
 
       {/* Hidden file input */}
@@ -113,6 +85,82 @@ export function MediaPanel({ isOpen, onClose }: MediaPanelProps) {
       />
     </div>
   );
+}
+
+// Upload a file and attach it to the selected line's entry, creating the entry if the line is empty.
+// Reads the store when the upload finishes, so a recording that ran for a while sees the current entries.
+async function attachToSelectedEntry(file: File, type: 'photo' | 'audio' | 'video') {
+  const { selectedTimeSlot, currentDate, entries, addEntry } = useJournalStore.getState();
+  if (!selectedTimeSlot) return;
+  // Replace 'user-1' with actual userId from auth
+  const result = await uploadMedia('user-1', file, type, file.name);
+  const key = `${selectedTimeSlot.hour}-${selectedTimeSlot.line}`;
+  let entry = (entries[currentDate] || []).find((e) => `${e.timeSlot.hour}-${e.timeSlot.line}` === key);
+  if (!entry) {
+    entry = {
+      id: Math.random().toString(),
+      userId: 'user-1',
+      date: currentDate,
+      timeSlot: selectedTimeSlot,
+      content: '',
+      media: [],
+      tags: [],
+      isPublished: false,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    addEntry(entry);
+  }
+  const media = createMediaAttachment(type, result.url, { caption: file.name });
+  addEntry({ ...entry, media: [...entry.media, media], updatedAt: new Date().toISOString() });
+}
+
+// Records from the microphone (and camera, for video) with MediaRecorder. The chunks are collected locally so the
+// finished Blob holds the whole recording, and the device is released when recording stops or the panel closes.
+function useRecorder(kind: 'audio' | 'video', onRecorded: (blob: Blob) => void) {
+  const [isRecording, setIsRecording] = useState(false);
+  const [recordingTime, setRecordingTime] = useState(0);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const onRecordedRef = useRef(onRecorded);
+
+  useEffect(() => {
+    onRecordedRef.current = onRecorded;
+  });
+
+  useEffect(() => {
+    if (!isRecording) return;
+    const timer = setInterval(() => setRecordingTime((t) => t + 1), 1000);
+    return () => clearInterval(timer);
+  }, [isRecording]);
+
+  useEffect(() => () => recorderRef.current?.stop(), []);
+
+  const start = async () => {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      alert(kind === 'audio' ? 'Audio recording not supported' : 'Video recording not supported');
+      return;
+    }
+    const stream = await navigator.mediaDevices.getUserMedia(
+      kind === 'audio' ? { audio: true } : { video: true, audio: true }
+    );
+    const chunks: Blob[] = [];
+    const recorder = new window.MediaRecorder(stream);
+    recorder.ondataavailable = (e) => chunks.push(e.data);
+    recorder.onstop = () => {
+      stream.getTracks().forEach((track) => track.stop());
+      recorderRef.current = null;
+      setIsRecording(false);
+      onRecordedRef.current(new Blob(chunks, { type: `${kind}/webm` }));
+    };
+    recorderRef.current = recorder;
+    recorder.start();
+    setRecordingTime(0);
+    setIsRecording(true);
+  };
+
+  const toggle = () => (recorderRef.current ? recorderRef.current.stop() : start());
+
+  return { isRecording, recordingTime, toggle };
 }
 
 function TabButton({
@@ -172,6 +220,8 @@ function PhotoPanel({
         <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-2">Recent</h3>
         <div className="grid grid-cols-3 gap-2">
           {photoPreviews.map((url, idx) => (
+            // A local blob: preview of the picked file, which next/image can't load.
+            // eslint-disable-next-line @next/next/no-img-element
             <img key={idx} src={url} alt="preview" className="aspect-square object-cover rounded-lg" />
           ))}
         </div>
@@ -180,94 +230,16 @@ function PhotoPanel({
   );
 }
 
-function AudioPanel({ isRecording, setIsRecording }: { isRecording: boolean; setIsRecording: (v: boolean) => void }) {
-  const [mediaRecorder, setMediaRecorder] = useState<MediaRecorder | null>(null);
-  const [audioChunks, setAudioChunks] = useState<Blob[]>([]);
+function AudioPanel() {
   const [recordings, setRecordings] = useState<{ url: string; name: string }[]>([]);
-  const [recordingTime, setRecordingTime] = useState(0);
-  const { currentDate, selectedTimeSlot, entries, addEntry } = useJournalStore();
-  const timerRef = useRef<NodeJS.Timeout | null>(null);
-
-  useEffect(() => {
-    if (isRecording) {
-      setRecordingTime(0);
-      timerRef.current = setInterval(() => {
-        setRecordingTime((t) => t + 1);
-      }, 1000);
-    } else if (timerRef.current) {
-      clearInterval(timerRef.current);
+  const { isRecording, recordingTime, toggle } = useRecorder('audio', async (blob) => {
+    setRecordings((prev) => [{ url: URL.createObjectURL(blob), name: `Recording ${prev.length + 1}` }, ...prev]);
+    try {
+      await attachToSelectedEntry(new File([blob], `audio-${Date.now()}.webm`, { type: 'audio/webm' }), 'audio');
+    } catch {
+      alert('Audio upload failed');
     }
-    return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
-    };
-  }, [isRecording]);
-
-  const startRecording = async () => {
-    if (!navigator.mediaDevices?.getUserMedia) {
-      alert('Audio recording not supported');
-      return;
-    }
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    const recorder = new window.MediaRecorder(stream);
-    setMediaRecorder(recorder);
-    setAudioChunks([]);
-    recorder.ondataavailable = (e) => {
-      setAudioChunks((prev) => [...prev, e.data]);
-    };
-    recorder.onstop = async () => {
-      const blob = new Blob(audioChunks, { type: 'audio/webm' });
-      const url = URL.createObjectURL(blob);
-      setRecordings((prev) => [{ url, name: `Recording ${prev.length + 1}` }, ...prev]);
-      // Upload to backend
-      if (selectedTimeSlot) {
-        try {
-          const file = new File([blob], `audio-${Date.now()}.webm`, { type: 'audio/webm' });
-          const result = await uploadMedia('user-1', file, 'audio', file.name);
-          // Attach to entry
-          const key = `${selectedTimeSlot.hour}-${selectedTimeSlot.line}`;
-          let entry = (entries[currentDate] || []).find(
-            (e: { timeSlot: { hour: any; line: any } }) => `${e.timeSlot.hour}-${e.timeSlot.line}` === key
-          );
-          if (!entry) {
-            entry = {
-              id: Math.random().toString(),
-              userId: 'user-1',
-              date: currentDate,
-              timeSlot: selectedTimeSlot,
-              content: '',
-              media: [],
-              tags: [],
-              isPublished: false,
-              createdAt: new Date().toISOString(),
-              updatedAt: new Date().toISOString(),
-            };
-            addEntry(entry);
-          }
-          const media = createMediaAttachment('audio', result.url, { caption: file.name });
-          addEntry({ ...entry, media: [...entry.media, media], updatedAt: new Date().toISOString() });
-        } catch (err) {
-          alert('Audio upload failed');
-        }
-      }
-    };
-    recorder.start();
-    setIsRecording(true);
-  };
-
-  const stopRecording = () => {
-    mediaRecorder?.stop();
-    setIsRecording(false);
-  };
-
-  useEffect(() => {
-    if (isRecording && !mediaRecorder) {
-      startRecording();
-    } else if (!isRecording && mediaRecorder) {
-      stopRecording();
-      setMediaRecorder(null);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isRecording]);
+  });
 
   return (
     <div className="space-y-6">
@@ -283,7 +255,7 @@ function AudioPanel({ isRecording, setIsRecording }: { isRecording: boolean; set
         )}
 
         <button
-          onClick={() => setIsRecording(!isRecording)}
+          onClick={toggle}
           className={`w-20 h-20 rounded-full flex items-center justify-center transition-all ${
             isRecording ? 'bg-red-500 hover:bg-red-600' : 'bg-primary-600 hover:bg-primary-700'
           }`}
@@ -318,96 +290,19 @@ function AudioItem({ title, url }: { title: string; url: string }) {
   );
 }
 
-function VideoPanel({ isRecording, setIsRecording }: { isRecording: boolean; setIsRecording: (v: boolean) => void }) {
-  const [mediaRecorder, setMediaRecorder] = useState<MediaRecorder | null>(null);
-  const [videoChunks, setVideoChunks] = useState<Blob[]>([]);
+function VideoPanel() {
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [recordings, setRecordings] = useState<{ url: string; name: string }[]>([]);
-  const [recordingTime, setRecordingTime] = useState(0);
-  const { currentDate, selectedTimeSlot, entries, addEntry } = useJournalStore();
-  const timerRef = useRef<NodeJS.Timeout | null>(null);
-
-  useEffect(() => {
-    if (isRecording) {
-      setRecordingTime(0);
-      timerRef.current = setInterval(() => {
-        setRecordingTime((t) => t + 1);
-      }, 1000);
-    } else if (timerRef.current) {
-      clearInterval(timerRef.current);
+  const { isRecording, recordingTime, toggle } = useRecorder('video', async (blob) => {
+    const url = URL.createObjectURL(blob);
+    setVideoUrl(url);
+    setRecordings((prev) => [{ url, name: `Video ${prev.length + 1}` }, ...prev]);
+    try {
+      await attachToSelectedEntry(new File([blob], `video-${Date.now()}.webm`, { type: 'video/webm' }), 'video');
+    } catch {
+      alert('Video upload failed');
     }
-    return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
-    };
-  }, [isRecording]);
-
-  const startRecording = async () => {
-    if (!navigator.mediaDevices?.getUserMedia) {
-      alert('Video recording not supported');
-      return;
-    }
-    const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-    const recorder = new window.MediaRecorder(stream);
-    setMediaRecorder(recorder);
-    setVideoChunks([]);
-    recorder.ondataavailable = (e) => {
-      setVideoChunks((prev) => [...prev, e.data]);
-    };
-    recorder.onstop = async () => {
-      const blob = new Blob(videoChunks, { type: 'video/webm' });
-      const url = URL.createObjectURL(blob);
-      setVideoUrl(url);
-      setRecordings((prev) => [{ url, name: `Video ${prev.length + 1}` }, ...prev]);
-      // Upload to backend
-      if (selectedTimeSlot) {
-        try {
-          const file = new File([blob], `video-${Date.now()}.webm`, { type: 'video/webm' });
-          const result = await uploadMedia('user-1', file, 'video', file.name);
-          // Attach to entry
-          const key = `${selectedTimeSlot.hour}-${selectedTimeSlot.line}`;
-          let entry = (entries[currentDate] || []).find(
-            (e: { timeSlot: { hour: any; line: any } }) => `${e.timeSlot.hour}-${e.timeSlot.line}` === key
-          );
-          if (!entry) {
-            entry = {
-              id: Math.random().toString(),
-              userId: 'user-1',
-              date: currentDate,
-              timeSlot: selectedTimeSlot,
-              content: '',
-              media: [],
-              tags: [],
-              isPublished: false,
-              createdAt: new Date().toISOString(),
-              updatedAt: new Date().toISOString(),
-            };
-            addEntry(entry);
-          }
-          const media = createMediaAttachment('video', result.url, { caption: file.name });
-          addEntry({ ...entry, media: [...entry.media, media], updatedAt: new Date().toISOString() });
-        } catch (err) {
-          alert('Video upload failed');
-        }
-      }
-    };
-    recorder.start();
-    setIsRecording(true);
-  };
-
-  const stopRecording = () => {
-    mediaRecorder?.stop();
-    setIsRecording(false);
-  };
-
-  useEffect(() => {
-    if (isRecording && !mediaRecorder) {
-      startRecording();
-    } else if (!isRecording && mediaRecorder) {
-      stopRecording();
-      setMediaRecorder(null);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isRecording]);
+  });
 
   return (
     <div className="space-y-6">
@@ -432,7 +327,7 @@ function VideoPanel({ isRecording, setIsRecording }: { isRecording: boolean; set
 
       {/* Record button */}
       <button
-        onClick={() => setIsRecording(!isRecording)}
+        onClick={toggle}
         className={`w-full py-3 rounded-lg flex items-center justify-center gap-2 transition-colors ${
           isRecording ? 'bg-red-500 hover:bg-red-600 text-white' : 'bg-primary-600 hover:bg-primary-700 text-white'
         }`}

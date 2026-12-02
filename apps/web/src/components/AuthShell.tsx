@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
-import { getCurrentUser, signOut } from '@reflective/api';
+import { getCurrentUser, onAuthStateChange, signOut } from '@reflective/api';
 import { useJournalStore } from '@reflective/core';
 
 type User = Awaited<ReturnType<typeof getCurrentUser>>;
@@ -14,29 +14,29 @@ export function AuthShell({ children }: { children: ReactNode }) {
   const { entries } = useJournalStore();
   const router = useRouter();
   const pathname = usePathname();
-  const [checkedOnboarding, setCheckedOnboarding] = useState(false);
 
+  // Follow sign-in and sign-out from any page, so they need no full page reload.
   useEffect(() => {
     getCurrentUser().then(setUser);
+    return onAuthStateChange(setUser);
   }, []);
 
-  // Redirect to onboarding if the user is signed in, has no entries, and isn't there already
+  // Signed-in users with no entries yet go to onboarding.
+  const hasAnyEntries = Object.values(entries).some((arr) => arr && arr.length > 0);
+  const needsOnboarding = Boolean(user) && !hasAnyEntries && pathname !== '/onboarding';
+
   useEffect(() => {
-    if (user && pathname !== '/onboarding') {
-      const hasAnyEntries = Object.values(entries).some((arr) => arr && arr.length > 0);
-      if (!hasAnyEntries) {
-        router.replace('/onboarding');
-      }
+    if (needsOnboarding) {
+      router.replace('/onboarding');
     }
-    setCheckedOnboarding(true);
-  }, [user, entries, pathname, router]);
+  }, [needsOnboarding, router]);
 
   const handleSignOut = async () => {
     await signOut();
-    window.location.href = '/auth';
+    router.replace('/auth');
   };
 
-  if (!checkedOnboarding) {
+  if (needsOnboarding) {
     return null;
   }
 

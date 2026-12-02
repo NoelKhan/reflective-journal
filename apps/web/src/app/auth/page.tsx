@@ -1,9 +1,11 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { signIn, signUp } from '@reflective/api';
 
 export default function AuthPage() {
+  const router = useRouter();
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -18,7 +20,7 @@ export default function AuthPage() {
       if (mode === 'signin') {
         const { error } = await signIn(email, password);
         if (error) throw error;
-        window.location.href = '/journal';
+        router.push('/journal');
       } else {
         const { error } = await signUp(email, password);
         if (error) throw error;
