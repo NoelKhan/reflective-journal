@@ -12,7 +12,6 @@ export default function RootLayout() {
   const { entries } = useJournalStore();
   const router = useRouter();
   const pathname = usePathname();
-  const [checkedOnboarding, setCheckedOnboarding] = useState(false);
 
   useEffect(() => {
     getCurrentUser().then((u) => {
@@ -31,7 +30,6 @@ export default function RootLayout() {
         router.replace('/Onboarding');
       }
     }
-    setCheckedOnboarding(true);
   }, [user, entries, pathname]);
 
   const handleSignOut = async () => {
@@ -39,10 +37,6 @@ export default function RootLayout() {
     setUser(null);
     router.replace('/auth');
   };
-
-  if (!checkedOnboarding) {
-    return null;
-  }
 
   return (
     <>
